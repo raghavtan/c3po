@@ -1,0 +1,32 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "c3po.fullname" . }}-builder
+  labels:
+    {{- include "c3po.labels" . | nindent 4 }}
+    app.kubernetes.io/component: builder
+spec:
+  schedule: {{ .Values.builder.schedule | quote }}
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: builder
+              image: "{{ .Values.ingesterImage.repository }}:{{ .Values.ingesterImage.tag }}"
+              command: ["python", "c3po/ingester/builder.py"]
+              env:
+{{- range $k, $v := .Values.env }}
+                - name: {{ $k }}
+                  value: "{{ $v }}"
+{{- end }}
+            - name: EMBEDDINGS_DIR
+              value: "/data/embeddings"
+              volumeMounts:
+                - name: faiss-storage
+                  mountPath: /data
+          restartPolicy: OnFailure
+          volumes:
+            - name: faiss-storage
+              persistentVolumeClaim:
+                claimName: faiss-pvc

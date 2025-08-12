@@ -1,0 +1,5 @@
+apiVersion: v2
+name: c3po
+description: Support bot API + ingester CronJob
+type: application
+version: 0.1.0

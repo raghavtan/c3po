@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "c3po.fullname" . }}-redis
+  labels:
+    {{- include "c3po.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  selector:
+    matchLabels:
+      {{- include "c3po.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: redis
+  serviceName: {{ include "c3po.fullname" . }}-redis
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        {{- include "c3po.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: redis
+    spec:
+      containers:
+        - name: redis
+          image: "redis:7-alpine"
+          ports:
+            - containerPort: 6379
+              name: redis
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: {{ .Values.redis.persistence.size }}
+        storageClassName: {{ .Values.redis.persistence.storageClassName }}

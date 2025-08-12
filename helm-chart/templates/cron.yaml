@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "c3po.fullname" . }}-dispatcher
+  labels:
+    {{- include "c3po.labels" . | nindent 4 }}
+    app.kubernetes.io/component: dispatcher
+spec:
+  schedule: {{ .Values.dispatcher.schedule | quote }}
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: dispatcher
+              image: "{{ .Values.ingesterImage.repository }}:{{ .Values.ingesterImage.tag }}"
+              command: ["python", "c3po/ingester/dispatcher.py"]
+              env:
+{{- range $k, $v := .Values.env }}
+                - name: {{ $k }}
+                  value: "{{ $v }}"
+{{- end }}
+          restartPolicy: OnFailure
